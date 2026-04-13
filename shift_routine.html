@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>シフト別ルーティン</title>
+  <!-- PWA: iOS Safari -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="シフトルーティン">
+  <!-- PWA: Android Chrome -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#6c63ff">
+  <link rel="manifest" href="data:application/manifest+json,{%22name%22:%22%E3%82%B7%E3%83%95%E3%83%88%E5%88%A5%E3%83%AB%E3%83%BC%E3%83%86%E3%82%A3%E3%83%B3%22,%22short_name%22:%22%E3%82%B7%E3%83%95%E3%83%88%E3%83%AB%E3%83%BC%E3%83%86%E3%82%A3%E3%83%B3%22,%22display%22:%22standalone%22,%22start_url%22:%22.%22,%22background_color%22:%22%23f0f2f7%22,%22theme_color%22:%22%236c63ff%22,%22icons%22:[{%22src%22:%22data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20192%20192'%3E%3Crect%20width='192'%20height='192'%20rx='36'%20fill='%236c63ff'/%3E%3Ctext%20x='96'%20y='130'%20font-size='110'%20text-anchor='middle'%3E%E2%9C%85%3C/text%3E%3C/svg%3E%22,%22sizes%22:%22192x192%22,%22type%22:%22image/svg+xml%22}]}">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', sans-serif;
+      background: #f0f2f7; color: #222; max-width: 600px; margin: 0 auto; min-height: 100vh;
+    }
+    .header {
+      background: -webkit-linear-gradient(315deg,#6c63ff,#48c6ef);
+      background: linear-gradient(135deg,#6c63ff,#48c6ef);
+      color: white; padding: 12px 14px 8px;
+      position: -webkit-sticky; position: sticky; top: 0; z-index: 900;
+      box-shadow: 0 3px 14px rgba(0,0,0,.18);
+    }
+    .header-row1 {
+      display: -webkit-flex; display: flex;
+      -webkit-justify-content: space-between; justify-content: space-between;
+      -webkit-align-items: flex-start; align-items: flex-start;
+      margin-bottom: 8px;
+    }
+    .header-title { font-size: 16px; font-weight: 800; }
+    .header-date  { font-size: 11px; opacity: .85; margin-top: 2px; }
+    .header-btns  { display: -webkit-flex; display: flex; }
+    .header-btns .hbtn + .hbtn { margin-left: 6px; }
+    .hbtn {
+      background: rgba(255,255,255,.2); color: white;
+      border: 1.5px solid rgba(255,255,255,.5);
+      padding: 6px 11px; border-radius: 18px; font-size: 12px; font-weight: 700;
+      cursor: pointer; font-family: inherit; white-space: nowrap;
+      -webkit-appearance: none; appearance: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .hbtn:active { background: rgba(255,255,255,.38); }
+    .hbtn.on { background: white; color: #6c63ff; border-color: white; }
+    .tabs-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; padding: 2px 0 5px; scrollbar-width: none; }
+    .tabs-scroll::-webkit-scrollbar { display: none; }
+    .tabs-inner { display: -webkit-inline-flex; display: inline-flex; padding: 0 1px; }
+    .tabs-inner .tbtn { margin-right: 5px; }
+    .tabs-inner .tbtn:last-child { margin-right: 0; }
+    .tbtn {
+      padding: 6px 13px; background: rgba(255,255,255,.18); color: rgba(255,255,255,.82);
+      border: none; border-radius: 18px; font-size: 12px; font-weight: 600;
+      cursor: pointer; font-family: inherit; white-space: nowrap;
+      -webkit-transition: all .2s; transition: all .2s;
+      -webkit-tap-highlight-color: transparent; -webkit-appearance: none;
+    }
+    .tbtn.active { background: white; color: #6c63ff; box-shadow: 0 2px 6px rgba(0,0,0,.12); }
+    .prog-wrap { margin-top: 5px; }
+    .prog-bg { height: 4px; background: rgba(255,255,255,.28); border-radius: 2px; overflow: hidden; }
+    .prog-fill { height: 100%; background: white; border-radius: 2px; -webkit-transition: width .4s; transition: width .4s; width: 0%; }
+    .prog-lbl { font-size: 10px; text-align: right; margin-top: 2px; opacity: .88; }
+
+    .content { padding: 10px 13px 90px; }
+    .shift-panel { display: none; }
+    .shift-panel.active { display: block; }
+    .edit-banner {
+      display: none; background: #fff8e1; border: 1.5px dashed #ffc107;
+      border-radius: 10px; padding: 7px 13px; font-size: 12px; color: #856404;
+      text-align: center; margin-bottom: 10px;
+    }
+    body.edit-mode .edit-banner { display: block; }
+    .sec-title {
+      font-size: 13px; font-weight: 700; color: #444; margin: 18px 0 8px;
+      padding: 8px 12px; background: white; border-radius: 10px;
+      border-left: 5px solid var(--c,#6c63ff); box-shadow: 0 1px 4px rgba(0,0,0,.07);
+    }
+    .note { font-size: 11px; color: #777; background: #fffbec; border-left: 3px solid #ffc107; padding: 4px 9px; border-radius: 0 6px 6px 0; margin: -4px 0 7px; }
+
+    .task-item {
+      background: white; border-radius: 12px; margin-bottom: 6px; padding: 10px 12px;
+      display: -webkit-flex; display: flex; -webkit-align-items: flex-start; align-items: flex-start;
+      box-shadow: 0 1px 4px rgba(0,0,0,.07);
+      -webkit-tap-highlight-color: transparent;
+      -webkit-user-select: none; user-select: none;
+    }
+    .task-item.checked { background: #f3fbf4; }
+
+    .move-col { display: none; -webkit-flex-direction: column; flex-direction: column; margin-right: 6px; -webkit-flex-shrink: 0; flex-shrink: 0; }
+    body.edit-mode .move-col { display: -webkit-flex; display: flex; }
+    .mbtn {
+      background: #e5e7eb; color: #555; border: none; border-radius: 5px;
+      width: 24px; height: 22px; font-size: 12px; cursor: pointer; font-family: inherit;
+      display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center;
+      -webkit-justify-content: center; justify-content: center;
+      -webkit-appearance: none; -webkit-tap-highlight-color: transparent; padding: 0;
+    }
+    .mbtn:first-child { margin-bottom: 2px; }
+    .mbtn:active { background: #d1d5db; }
+    .mbtn:disabled { opacity: .3; cursor: default; }
+
+    .chk {
+      width: 24px; height: 24px; min-width: 24px; border-radius: 50%;
+      border: 2.5px solid #ccc; display: -webkit-flex; display: flex;
+      -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center;
+      -webkit-transition: all .2s; transition: all .2s;
+      margin-right: 10px; margin-top: 1px; -webkit-flex-shrink: 0; flex-shrink: 0; cursor: pointer;
+    }
+    body.edit-mode .chk { display: none; }
+    .task-item.checked .chk { background: var(--c,#6c63ff); border-color: var(--c,#6c63ff); }
+    .chk-mark { display: none; color: white; font-size: 14px; line-height: 1; }
+    .task-item.checked .chk-mark { display: block; }
+
+    .task-body { -webkit-flex: 1; flex: 1; min-width: 0; cursor: pointer; }
+    body.edit-mode .task-body { cursor: default; }
+    .task-time { font-size: 10px; color: #aaa; font-weight: 700; margin-bottom: 1px; }
+    .task-text { font-size: 14px; line-height: 1.4; color: #222; word-break: break-all; }
+    .task-item.checked .task-text { text-decoration: line-through; color: #bbb; }
+    .task-dur { font-size: 10px; color: #ccc; margin-top: 2px; }
+    .ft-badge {
+      display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 7px;
+      border-radius: 8px; margin-top: 4px; color: white; background: #8b5cf6;
+    }
+
+    .act-col { display: none; -webkit-flex-direction: column; flex-direction: column; margin-left: 6px; -webkit-flex-shrink: 0; flex-shrink: 0; }
+    body.edit-mode .act-col { display: -webkit-flex; display: flex; }
+    .abtn {
+      border: none; border-radius: 50%; width: 26px; height: 26px; font-size: 13px;
+      cursor: pointer; font-family: inherit; display: -webkit-flex; display: flex;
+      -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center;
+      -webkit-appearance: none; -webkit-tap-highlight-color: transparent; padding: 0;
+    }
+    .edit-btn { background: #dbeafe; color: #1d4ed8; }
+    .abtn:active { opacity: .7; }
+
+    .ft-picker {
+      display: none; background: #f8f0ff; border-radius: 10px;
+      padding: 8px 10px; margin: 4px 0 6px; border: 1.5px solid #c4b5fd;
+    }
+    .ft-picker.show { display: block; }
+    .ft-picker-label { font-size: 11px; font-weight: 700; color: #6c63ff; margin-bottom: 7px; }
+    .ft-type-btns { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; margin-bottom: 7px; }
+    .ft-type-btns .ftbtn { margin-right: 5px; margin-bottom: 5px; }
+    .ftbtn {
+      padding: 5px 10px; border: 1.5px solid #ddd; border-radius: 16px;
+      font-size: 12px; font-weight: 600; background: white; color: #666;
+      cursor: pointer; font-family: inherit; -webkit-appearance: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .ftbtn.sel { border-color: #6c63ff; color: white; background: #6c63ff; }
+    .ft-dur-row { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
+    .ft-dur-row label { font-size: 11px; color: #666; margin-right: 6px; white-space: nowrap; }
+    .ft-dur-input {
+      width: 60px; border: 1.5px solid #ddd; border-radius: 7px; padding: 5px 7px;
+      font-size: 13px; font-family: inherit; -webkit-appearance: none; outline: none; background: white;
+    }
+    .ft-dur-row span { font-size: 12px; color: #666; margin-left: 4px; }
+    .ft-save-btn {
+      margin-left: auto; padding: 5px 12px; background: #6c63ff; color: white;
+      border: none; border-radius: 14px; font-size: 12px; font-weight: 700;
+      cursor: pointer; font-family: inherit; -webkit-appearance: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .add-wrap { display: none; margin: 2px 0 12px; }
+    body.edit-mode .add-wrap { display: block; }
+    .add-form {
+      background: white; border: 2px dashed var(--c,#6c63ff); border-radius: 12px;
+      padding: 11px 13px; box-shadow: 0 1px 4px rgba(0,0,0,.05);
+    }
+    .add-form .form-row { display: -webkit-flex; display: flex; }
+    .add-form .form-row > div:first-child { margin-right: 8px; }
+    .add-form .form-row > div { -webkit-flex: 1; flex: 1; }
+    .add-form label { font-size: 10px; color: #888; font-weight: 700; display: block; margin-bottom: 2px; margin-top: 7px; }
+    .add-form label:first-of-type { margin-top: 0; }
+    .add-form input[type=text] {
+      width: 100%; border: 1.5px solid #e5e7eb; border-radius: 7px; padding: 7px 9px;
+      font-size: 13px; font-family: inherit; color: #222; outline: none;
+      -webkit-appearance: none; background: white;
+    }
+    .add-form .ft-row { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; margin-top: 7px; }
+    .add-form .ft-row input { width: 16px; height: 16px; margin-right: 6px; -webkit-flex-shrink: 0; flex-shrink: 0; }
+    .add-form .ft-row label { margin: 0; font-size: 12px; color: #555; font-weight: 400; }
+    .add-submit {
+      width: 100%; margin-top: 9px; padding: 9px; background: var(--c,#6c63ff); color: white;
+      border: none; border-radius: 9px; font-size: 13px; font-weight: 700;
+      cursor: pointer; font-family: inherit; -webkit-appearance: none;
+    }
+    .add-submit:active { opacity: .8; }
+
+    .sheet-overlay {
+      display: none; position: fixed;
+      top: 0; right: 0; bottom: 0; left: 0;
+      background: rgba(0,0,0,.4); z-index: 1000;
+      -webkit-align-items: flex-end; align-items: flex-end;
+      -webkit-justify-content: center; justify-content: center;
+    }
+    .sheet-overlay.open { display: -webkit-flex; display: flex; }
+    .sheet-box {
+      background: white; border-radius: 20px 20px 0 0;
+      padding: 20px 18px 36px; width: 100%; max-width: 600px;
+      max-height: 88vh; overflow-y: auto;
+    }
+    .sheet-hd { display: -webkit-flex; display: flex; -webkit-justify-content: space-between; justify-content: space-between; -webkit-align-items: center; align-items: center; margin-bottom: 14px; }
+    .sheet-title { font-size: 16px; font-weight: 700; }
+    .sheet-close {
+      background: #f3f4f6; color: #555; border: none; border-radius: 50%;
+      width: 28px; height: 28px; font-size: 16px; cursor: pointer; font-family: inherit;
+      -webkit-appearance: none; padding: 0; display: -webkit-flex; display: flex;
+      -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center;
+    }
+    .slabel { font-size: 11px; color: #888; font-weight: 700; display: block; margin-bottom: 3px; margin-top: 10px; }
+    .slabel:first-of-type { margin-top: 0; }
+    .sinput {
+      width: 100%; border: 1.5px solid #e5e7eb; border-radius: 8px; padding: 9px 11px;
+      font-size: 14px; font-family: inherit; color: #222; outline: none;
+      -webkit-appearance: none; background: white;
+    }
+    .sinput:focus { border-color: #6c63ff; }
+    .sinput-row { display: -webkit-flex; display: flex; }
+    .sinput-row > div:first-child { margin-right: 8px; }
+    .sinput-row > div { -webkit-flex: 1; flex: 1; }
+    .sft-row { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; margin-top: 9px; }
+    .sft-row input { width: 16px; height: 16px; margin-right: 6px; -webkit-flex-shrink: 0; flex-shrink: 0; }
+    .sft-row label { font-size: 12px; color: #555; }
+    .sbtn-row { display: -webkit-flex; display: flex; margin-top: 14px; }
+    .sbtn-row > button:first-child { margin-right: 8px; }
+    .sbtn-cancel {
+      -webkit-flex: 1; flex: 1; padding: 12px; background: #f3f4f6; color: #555;
+      border: none; border-radius: 11px; font-size: 14px; font-weight: 700;
+      cursor: pointer; font-family: inherit; -webkit-appearance: none;
+    }
+    .sbtn-ok {
+      -webkit-flex: 1; flex: 1; padding: 12px; background: #6c63ff; color: white;
+      border: none; border-radius: 11px; font-size: 14px; font-weight: 700;
+      cursor: pointer; font-family: inherit; -webkit-appearance: none;
+    }
+    .sbtn-del {
+      width: 100%; padding: 12px; background: #dc2626; color: white;
+      border: none; border-radius: 11px; font-size: 14px; font-weight: 700;
+      cursor: pointer; font-family: inherit; -webkit-appearance: none; margin-top: 8px;
+    }
+
+    .stats-seg { display: -webkit-flex; display: flex; background: #f3f4f6; border-radius: 10px; padding: 3px; margin-bottom: 14px; }
+    .seg-btn {
+      -webkit-flex: 1; flex: 1; padding: 7px 0; text-align: center; font-size: 13px; font-weight: 700;
+      color: #888; background: transparent; border: none; border-radius: 8px;
+      cursor: pointer; font-family: inherit; -webkit-appearance: none;
+    }
+    .seg-btn.active { background: white; color: #6c63ff; box-shadow: 0 1px 4px rgba(0,0,0,.1); }
+    .stat-item { margin-bottom: 12px; }
+    .stat-row { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; margin-bottom: 3px; }
+    .stat-dot { width: 10px; height: 10px; border-radius: 50%; margin-right: 7px; -webkit-flex-shrink: 0; flex-shrink: 0; }
+    .stat-name { -webkit-flex: 1; flex: 1; font-size: 14px; font-weight: 600; }
+    .stat-time { font-size: 13px; color: #555; }
+    .stat-bar-bg { height: 6px; background: #f3f4f6; border-radius: 3px; overflow: hidden; }
+    .stat-bar    { height: 100%; border-radius: 3px; }
+    .stat-empty  { text-align: center; color: #aaa; font-size: 14px; padding: 24px 0; }
+    .stat-total  { font-size: 12px; color: #aaa; margin-bottom: 12px; }
+  </style>
+</head>
+<body>
+
+<!-- Edit Task Sheet -->
+<div class="sheet-overlay" id="editSheet">
+  <div class="sheet-box">
+    <div class="sheet-hd">
+      <div class="sheet-title">タスクを編集</div>
+      <button class="sheet-close" id="editSheetClose">×</button>
+    </div>
+    <div class="sinput-row">
+      <div><span class="slabel">⏰ 時刻</span><input class="sinput" id="eTime" placeholder="例：6:30"></div>
+      <div><span class="slabel">⏱ 所要時間</span><input class="sinput" id="eDur" placeholder="例：15分"></div>
+    </div>
+    <span class="slabel">📝 タスク名</span>
+    <input class="sinput" id="eText" placeholder="タスクを入力...">
+    <div class="sft-row">
+      <input type="checkbox" id="eFreeTime">
+      <label for="eFreeTime">自由時間タスク（活動タイプを記録する）</label>
+    </div>
+    <div class="sbtn-row">
+      <button class="sbtn-cancel" id="editCancel">キャンセル</button>
+      <button class="sbtn-ok" id="editSave">保存する</button>
+    </div>
+    <button class="sbtn-del" id="editDelete">このタスクを削除</button>
+  </div>
+</div>
+
+<!-- Delete Confirm Sheet -->
+<div class="sheet-overlay" id="delSheet">
+  <div class="sheet-box">
+    <div class="sheet-hd">
+      <div class="sheet-title">タスクを削除</div>
+      <button class="sheet-close" id="delSheetClose">×</button>
+    </div>
+    <p style="font-size:14px;color:#555;margin-bottom:16px;line-height:1.6">「<span id="delName"></span>」を削除しますか？元に戻せません。</p>
+    <div class="sbtn-row">
+      <button class="sbtn-cancel" id="delCancel">キャンセル</button>
+      <button class="sbtn-del" style="margin-top:0;-webkit-flex:1;flex:1" id="delOk">削除する</button>
+    </div>
+  </div>
+</div>
+
+<!-- Stats Sheet -->
+<div class="sheet-overlay" id="statsSheet">
+  <div class="sheet-box">
+    <div class="sheet-hd">
+      <div class="sheet-title">📊 自由時間の記録</div>
+      <button class="sheet-close" id="statsClose">×</button>
+    </div>
+    <div class="stats-seg">
+      <button class="seg-btn active" id="segWeek">今週</button>
+      <button class="seg-btn" id="segMonth">今月</button>
+    </div>
+    <div id="statsBody"></div>
+  </div>
+</div>
+
+<!-- Header -->
+<div class="header">
+  <div class="header-row1">
+    <div>
+      <div class="header-title">📋 シフト別ルーティン</div>
+      <div class="header-date" id="hDate"></div>
+    </div>
+    <div class="header-btns">
+      <button class="hbtn" id="statsBtn">📊</button>
+      <button class="hbtn" id="editBtn">✏️ 編集</button>
+      <button class="hbtn" id="resetBtn">🔄</button>
+    </div>
+  </div>
+  <div class="tabs-scroll"><div class="tabs-inner" id="tabsInner"></div></div>
+  <div class="prog-wrap">
+    <div class="prog-bg"><div class="prog-fill" id="progFill"></div></div>
+    <div class="prog-lbl" id="progLbl">0 / 0 完了</div>
+  </div>
+</div>
+
+<div class="content" id="content"></div>
+
+<script>
+// ── FREE TIME TYPES ──────────────────────────────
+var FT = [
+  {id:'fukugyou', label:'副業',     color:'#7c3aed'},
+  {id:'benkyo',  label:'勉強',     color:'#2563eb'},
+  {id:'nonbiri', label:'のんびり', color:'#059669'},
+  {id:'odekake', label:'お出かけ', color:'#d97706'},
+  {id:'osanpo',  label:'お散歩',   color:'#db2777'}
+];
+
+// ── SHARED TASK BUILDERS ─────────────────────────
+function morningBase(p) {
+  return [
+    {id:p+'1', time:'5:00', text:'起床・トイレ・血圧測定',  dur:'10分'},
+    {id:p+'2', time:'5:10', text:'IQOS',                     dur:'5分'},
+    {id:p+'3', time:'5:15', text:'ストレッチ',               dur:'15分'},
+    {id:p+'4', time:'5:30', text:'化粧・支度',               dur:'25分'},
+    {id:p+'5', time:'5:55', text:'朝ごはん準備',             dur:'10分'},
+    {id:p+'6', time:'6:05', text:'洗濯機スタート・朝ごはん', dur:'20分'},
+    {id:p+'7', time:'6:25', text:'洗い物',                   dur:'15分'},
+    {id:p+'8', time:'6:40', text:'洗濯干す',                 dur:'20分', note:'洗濯日のみ'},
+    {id:p+'9', time:'7:00', text:'手帳タイム',               dur:'15分'}
+  ];
+}
+
+// ── SHIFT DATA ───────────────────────────────────
+var SHIFTS = [
+  {
+    id:'nikkin', name:'日勤', color:'#f97316',
+    sections:[
+      {key:'am', title:'🌅 朝のルーティン', tasks: morningBase('n').concat([
+        {id:'n10', time:'7:15', text:'出発・徒歩30分 🚶', dur:'30分'}
+      ])},
+      {key:'pm', title:'🌙 夜のルーティン', tasks:[
+        {id:'nn0', time:'18:30', text:'帰宅・手帳タイム',           dur:'30分'},
+        {id:'nn1', time:'19:00', text:'自由時間',                   dur:'30分', isFreeTime:true},
+        {id:'nn2', time:'19:30', text:'夕食',                       dur:'30分'},
+        {id:'nn3', time:'20:00', text:'洗い物',                     dur:'20分'},
+        {id:'nn4', time:'20:20', text:'パートナーお風呂待ち・筋トレ', dur:'15分'},
+        {id:'nn5', time:'20:45', text:'お風呂・掃除',               dur:'60分'},
+        {id:'nn6', time:'21:45', text:'顔ストレッチ＋体ストレッチ', dur:'5分＋15分'},
+        {id:'nn7', time:'22:05', text:'就寝 💤',                    dur:'—'}
+      ]}
+    ]
+  },
+  {
+    id:'hayade', name:'早出', color:'#3b82f6',
+    sections:[
+      {key:'am', title:'🌅 朝のルーティン', tasks: morningBase('h').concat([
+        {id:'h10', time:'6:40', text:'出発 🚶', dur:'—'}
+      ])},
+      {key:'pm', title:'🌙 夜のルーティン', tasks:[
+        {id:'hn0', time:'17:30', text:'帰宅・手帳タイム',           dur:'30分'},
+        {id:'hn1', time:'18:00', text:'自由時間',                   dur:'60分'},
+        {id:'hn2', time:'19:00', text:'自由時間・編み物など',       dur:'30分'},
+        {id:'hn3', time:'19:30', text:'夕食',                       dur:'30分'},
+        {id:'hn4', time:'20:00', text:'洗い物',                     dur:'20分'},
+        {id:'hn5', time:'20:20', text:'パートナーお風呂待ち・筋トレ', dur:'15分'},
+        {id:'hn6', time:'20:45', text:'お風呂・掃除',               dur:'60分'},
+        {id:'hn7', time:'21:45', text:'顔ストレッチ＋体ストレッチ', dur:'5分＋15分'},
+        {id:'hn8', time:'22:05', text:'就寝 💤',                    dur:'—'}
+      ]}
+    ]
+  },
+  {
+    id:'osode', name:'遅出', color:'#8b5cf6',
+    sections:[
+      {key:'am', title:'🌅 朝のルーティン', tasks: morningBase('o').concat([
+        {id:'o10', time:'7:15', text:'自由時間 ☕', dur:'約1時間55分', note:'〜9:10まで', isFreeTime:true},
+        {id:'o11', time:'9:10', text:'出発（交通機関は9:20）🚶', dur:'—'}
+      ])},
+      {key:'pm', title:'🌙 夜のルーティン', tasks:[
+        {id:'on0', time:'20:00', text:'帰宅・夕食',                     dur:'30分'},
+        {id:'on1', time:'20:30', text:'洗い物',                         dur:'20分'},
+        {id:'on2', time:'20:50', text:'手帳タイム',                     dur:'30分'},
+        {id:'on3', time:'21:20', text:'パートナーお風呂待ち・筋トレ',  dur:'15分'},
+        {id:'on4', time:'21:45', text:'お風呂・掃除',                   dur:'60分'},
+        {id:'on5', time:'22:45', text:'顔ストレッチ＋体ストレッチ',    dur:'5分＋15分'},
+        {id:'on6', time:'23:05', text:'就寝 💤',                        dur:'—'}
+      ]}
+    ]
+  },
+  {
+    id:'yakin', name:'夜勤', color:'#1d4ed8',
+    sections:[
+      {key:'all', title:'🌅 出勤前ルーティン', tasks:[
+        {id:'y1',  time:'5:00',  text:'起床・トイレ・血圧測定',    dur:'10分'},
+        {id:'y2',  time:'5:10',  text:'IQOS',                      dur:'5分'},
+        {id:'y3',  time:'5:15',  text:'ストレッチ',                dur:'15分'},
+        {id:'y4',  time:'5:30',  text:'読書 📖',                   dur:'25分'},
+        {id:'y5',  time:'5:55',  text:'朝ごはん準備',              dur:'10分'},
+        {id:'y6',  time:'6:05',  text:'洗濯機スタート・朝ごはん',  dur:'20分'},
+        {id:'y7',  time:'6:25',  text:'洗い物',                    dur:'15分'},
+        {id:'y8',  time:'6:40',  text:'洗濯干す',                  dur:'20分'},
+        {id:'y9',  time:'7:00',  text:'手帳タイム',                dur:'15分'},
+        {id:'y10', time:'7:15',  text:'自宅へ移動 🚶',             dur:'10分'},
+        {id:'y11', time:'7:25',  text:'自宅の掃除・洗濯',         dur:'60分'},
+        {id:'y12', time:'8:25',  text:'自由時間 ☕',               dur:'2時間5分', isFreeTime:true},
+        {id:'y13', time:'10:30', text:'仮眠 😴',                   dur:'3時間'},
+        {id:'y14', time:'13:30', text:'お昼ごはん',                dur:'30分'},
+        {id:'y15', time:'14:00', text:'シャワー・支度',            dur:'60分'},
+        {id:'y16', time:'15:00', text:'IQOS・ひと息',              dur:'15分'},
+        {id:'y17', time:'15:15', text:'出発 🌙',                   dur:'—'}
+      ]}
+    ]
+  },
+  {
+    id:'ake', name:'明け', color:'#0d9488',
+    sections:[
+      {key:'all', title:'🏠 明け帰宅後ルーティン', tasks:[
+        {id:'a1',  time:'10:30', text:'帰宅・シャワー 🚿',             dur:'60分'},
+        {id:'a2',  time:'11:30', text:'ご飯 🍚',                        dur:'30分'},
+        {id:'a3',  time:'12:00', text:'睡眠 😴',                        dur:'5時間'},
+        {id:'a4',  time:'17:00', text:'自由時間',                       dur:'1時間50分', isFreeTime:true},
+        {id:'a5',  time:'18:50', text:'パートナーの家へ移動 🚶',        dur:'10分'},
+        {id:'a6',  time:'19:00', text:'夕食 🍽',                        dur:'30分'},
+        {id:'a7',  time:'19:30', text:'洗い物',                         dur:'20分'},
+        {id:'a8',  time:'19:50', text:'パートナーお風呂待ち・筋トレ',  dur:'15分'},
+        {id:'a9',  time:'20:20', text:'お風呂・掃除',                   dur:'60分'},
+        {id:'a10', time:'21:20', text:'顔ストレッチ＋体ストレッチ',    dur:'5分＋15分'},
+        {id:'a11', time:'21:40', text:'就寝 💤',                        dur:'—'}
+      ]}
+    ]
+  },
+  {
+    id:'yasumi', name:'休み', color:'#ec4899',
+    sections:[
+      {key:'am', title:'🌅 朝のルーティン', tasks: morningBase('ym').concat([
+        {id:'ym10', time:'7:15', text:'散歩 🚶', dur:'25分'}
+      ])},
+      {key:'ft', title:'☀️ フリータイム', tasks:[
+        {id:'yft1', time:'7:40〜', text:'午前の自由時間',      dur:'約4時間', isFreeTime:true},
+        {id:'yft2', time:'12:00',  text:'お昼ごはん・ひと息 🍱', dur:'60分'},
+        {id:'yft3', time:'13:00〜',text:'午後の自由時間',      dur:'約6時間', isFreeTime:true}
+      ]},
+      {key:'pm', title:'🌙 夜のルーティン', tasks:[
+        {id:'yn0', time:'19:30', text:'夕食',                       dur:'30分'},
+        {id:'yn1', time:'20:00', text:'洗い物',                     dur:'20分'},
+        {id:'yn2', time:'20:20', text:'パートナーお風呂待ち・筋トレ', dur:'15分'},
+        {id:'yn3', time:'20:45', text:'お風呂・掃除',               dur:'60分'},
+        {id:'yn4', time:'21:45', text:'顔ストレッチ＋体ストレッチ', dur:'5分＋15分'},
+        {id:'yn5', time:'22:05', text:'就寝 💤',                    dur:'—'}
+      ]}
+    ]
+  }
+];
+
+// ── STATE ────────────────────────────────────────
+var curShift = SHIFTS[0].id;
+var editMode = false;
+var statsPeriod = 'week';
+var editCtx = null; // {shift, sec, idx}
+var delCtx  = null;
+
+// ── STORAGE ──────────────────────────────────────
+function lsGet(k,fb){try{var v=localStorage.getItem(k);return v!==null?JSON.parse(v):fb;}catch(e){return fb;}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+function lsRem(k){try{localStorage.removeItem(k);}catch(e){}}
+
+function today(){var d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
+function pad(n){return String(n).padStart(2,'0');}
+function chkKey(sid){return 'chk_'+sid+'_'+today();}
+function tKey(sid,sk){return 'tasks_'+sid+'_'+sk;}
+
+function loadChecked(sid){return lsGet(chkKey(sid),{});}
+function saveChecked(sid,o){lsSet(chkKey(sid),o);}
+function loadTasks(shift,sec){
+  var s=lsGet(tKey(shift.id,sec.key),null);
+  if(s){
+    // migrate: sync isFreeTime from defaults into stored tasks
+    var defMap={};
+    sec.tasks.forEach(function(t){defMap[t.id]=t;});
+    s.forEach(function(t){
+      var d=defMap[t.id];
+      if(d&&d.isFreeTime&&!t.isFreeTime)t.isFreeTime=true;
+    });
+    return s;
+  }
+  return sec.tasks.map(function(t){return Object.assign({},t);});
+}
+function saveTasks(shift,sec,tasks){lsSet(tKey(shift.id,sec.key),tasks);}
+function loadFtLog(){return lsGet('ft_log',[]);}
+function saveFtLog(l){lsSet('ft_log',l);}
+
+// ── UTILS ────────────────────────────────────────
+function genId(){return 'u'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);}
+function parseMins(d){
+  if(!d||d==='—')return 0;
+  var m=0,hm=d.match(/(\d+)\s*時間/),mm=d.match(/(\d+)\s*分/);
+  if(hm)m+=parseInt(hm[1])*60;if(mm)m+=parseInt(mm[1]);return m;
+}
+function fmtMins(m){
+  if(m<=0)return '0分';
+  var h=Math.floor(m/60),r=m%60;
+  if(h===0)return r+'分';if(r===0)return h+'時間';return h+'時間'+r+'分';
+}
+function ftById(id){for(var i=0;i<FT.length;i++){if(FT[i].id===id)return FT[i];}return FT[0];}
+function findTask(taskId){
+  for(var si=0;si<SHIFTS.length;si++){
+    var shift=SHIFTS[si];
+    for(var ei=0;ei<shift.sections.length;ei++){
+      var sec=shift.sections[ei];
+      var tasks=loadTasks(shift,sec);
+      for(var ti=0;ti<tasks.length;ti++){
+        if(tasks[ti].id===taskId)return{shift:shift,sec:sec,tasks:tasks,idx:ti};
+      }
+    }
+  }
+  return null;
+}
+
+// ── RENDER ───────────────────────────────────────
+function renderAll(){renderTabs();renderContent();updateProgress();}
+
+function renderTabs(){
+  var el=document.getElementById('tabsInner'),h='';
+  for(var i=0;i<SHIFTS.length;i++){
+    var s=SHIFTS[i];
+    h+='<button class="tbtn'+(s.id===curShift?' active':'')+'" data-id="'+s.id+'">'+s.name+'</button>';
+  }
+  el.innerHTML=h;
+  var btns=el.querySelectorAll('.tbtn');
+  for(var j=0;j<btns.length;j++){btns[j].addEventListener('click',makeTabH(btns[j].dataset.id));}
+}
+function makeTabH(id){return function(){switchTab(id);};}
+
+function renderContent(){
+  var el=document.getElementById('content');
+  var h='<div class="edit-banner">✏️ 編集モード ― タスクの追加・編集・削除・並び替えができます</div>';
+  for(var i=0;i<SHIFTS.length;i++)h+=renderPanel(SHIFTS[i]);
+  el.innerHTML=h;
+  attachEvents(el);
+  applyCheckedState();
+  applyFtBadges();
+}
+
+function renderPanel(shift){
+  var active=shift.id===curShift;
+  var h='<div class="shift-panel'+(active?' active':'')+'" id="panel-'+shift.id+'" style="--c:'+shift.color+'">';
+  for(var i=0;i<shift.sections.length;i++)h+=renderSection(shift,shift.sections[i]);
+  return h+'</div>';
+}
+
+function renderSection(shift,sec){
+  var tasks=loadTasks(shift,sec);
+  var h='<div class="sec-title">'+sec.title+'</div>';
+  for(var i=0;i<tasks.length;i++)h+=renderTask(tasks[i],i,tasks.length);
+  h+='<div class="add-wrap">'+renderAddForm(shift,sec)+'</div>';
+  return h;
+}
+
+function renderTask(t,ti,total){
+  var noteH=t.note?'<div class="note">📌 '+t.note+'</div>':'';
+  var ftBadge=t.isFreeTime?'<div class="ft-badge" id="ftb-'+t.id+'">タップして記録</div>':'';
+  var ftPicker=t.isFreeTime?renderFtPicker(t):'';
+  return '<div class="task-item" id="ti-'+t.id+'" data-tid="'+t.id+'">'+
+    '<div class="move-col">'+
+      '<button class="mbtn" data-tid="'+t.id+'" data-dir="up"'+(ti===0?' disabled':'')+'>↑</button>'+
+      '<button class="mbtn" data-tid="'+t.id+'" data-dir="dn"'+(ti===total-1?' disabled':'')+'>↓</button>'+
+    '</div>'+
+    '<div class="chk"><span class="chk-mark">✓</span></div>'+
+    '<div class="task-body">'+
+      '<div class="task-time">'+t.time+'</div>'+
+      '<div class="task-text">'+t.text+'</div>'+
+      '<div class="task-dur">'+t.dur+'</div>'+
+      ftBadge+
+    '</div>'+
+    '<div class="act-col"><button class="abtn edit-btn" data-tid="'+t.id+'">✏️</button></div>'+
+  '</div>'+noteH+ftPicker;
+}
+
+function renderFtPicker(t){
+  var log=loadFtLog(),td=today();
+  var entry=null;
+  for(var i=0;i<log.length;i++){if(log[i].taskId===t.id&&log[i].date===td){entry=log[i];break;}}
+  var selType=entry?entry.type:'';
+  var defMins=entry?entry.minutes:(parseMins(t.dur)||60);
+  var btns='';
+  for(var j=0;j<FT.length;j++){
+    btns+='<button class="ftbtn'+(selType===FT[j].id?' sel':'')+'" data-type="'+FT[j].id+'" data-tid="'+t.id+'">'+FT[j].label+'</button>';
+  }
+  return '<div class="ft-picker'+(entry?' show':'')+'" id="ftp-'+t.id+'" data-tid="'+t.id+'">'+
+    '<div class="ft-picker-label">📝 何をしましたか？</div>'+
+    '<div class="ft-type-btns">'+btns+'</div>'+
+    '<div class="ft-dur-row">'+
+      '<label>実際の時間：</label>'+
+      '<input type="number" class="ft-dur-input" value="'+defMins+'" min="1" max="720">'+
+      '<span>分</span>'+
+      '<button class="ft-save-btn" data-tid="'+t.id+'">記録する</button>'+
+    '</div>'+
+  '</div>';
+}
+
+function renderAddForm(shift,sec){
+  var uid=shift.id+'-'+sec.key;
+  return '<div class="add-form" data-sid="'+shift.id+'" data-sk="'+sec.key+'" style="--c:'+shift.color+'">'+
+    '<div class="form-row">'+
+      '<div><label>⏰ 時刻</label><input type="text" class="i-time" placeholder="例：6:30"></div>'+
+      '<div><label>⏱ 所要時間</label><input type="text" class="i-dur" placeholder="例：15分"></div>'+
+    '</div>'+
+    '<label>📝 タスク名 ＊</label>'+
+    '<input type="text" class="i-text" placeholder="タスクを入力...">'+
+    '<div class="ft-row">'+
+      '<input type="checkbox" class="i-ft" id="ft-'+uid+'">'+
+      '<label for="ft-'+uid+'">自由時間タスク（活動タイプを記録する）</label>'+
+    '</div>'+
+    '<button class="add-submit">＋ タスクを追加</button>'+
+  '</div>';
+}
+
+// ── EVENTS ───────────────────────────────────────
+function attachEvents(root){
+  // checkbox click
+  var chks=root.querySelectorAll('.chk');
+  for(var i=0;i<chks.length;i++)chks[i].addEventListener('click',makeChkH(chks[i]));
+  // task-body click
+  var tbs=root.querySelectorAll('.task-body');
+  for(var j=0;j<tbs.length;j++)tbs[j].addEventListener('click',makeTbH(tbs[j]));
+  // edit btn
+  var ebs=root.querySelectorAll('.edit-btn');
+  for(var k=0;k<ebs.length;k++)ebs[k].addEventListener('click',makeEditH(ebs[k].dataset.tid));
+  // move btns
+  var mbs=root.querySelectorAll('.mbtn');
+  for(var l=0;l<mbs.length;l++)mbs[l].addEventListener('click',makeMoveH(mbs[l]));
+  // ft type btns
+  var fts=root.querySelectorAll('.ftbtn');
+  for(var m=0;m<fts.length;m++)fts[m].addEventListener('click',makeFtSelH(fts[m]));
+  // ft save
+  var fsb=root.querySelectorAll('.ft-save-btn');
+  for(var n=0;n<fsb.length;n++)fsb[n].addEventListener('click',makeFtSaveH(fsb[n].dataset.tid));
+  // add submit
+  var asb=root.querySelectorAll('.add-submit');
+  for(var o=0;o<asb.length;o++)asb[o].addEventListener('click',makeAddH(asb[o].closest('.add-form')));
+}
+
+function makeChkH(chk){return function(e){e.stopPropagation();if(editMode)return;var item=chk.closest('.task-item');if(item)handleCheck(item);};}
+function makeTbH(tb){return function(){if(editMode)return;var item=tb.closest('.task-item');if(item)handleCheck(item);};}
+function makeEditH(tid){return function(e){e.stopPropagation();openEdit(tid);};}
+function makeMoveH(btn){return function(e){e.stopPropagation();moveTask(btn.dataset.tid,btn.dataset.dir);};}
+function makeFtSelH(btn){return function(){var p=btn.closest('.ft-picker');p.querySelectorAll('.ftbtn').forEach(function(b){b.classList.toggle('sel',b===btn);});};}
+function makeFtSaveH(tid){return function(){saveFtEntry(tid);};}
+function makeAddH(form){return function(){submitAdd(form);};}
+
+// ── CHECK ────────────────────────────────────────
+function handleCheck(item){
+  var tid=item.dataset.tid;
+  var sid=getShiftIdOfItem(item);
+  if(!sid)return;
+  var chk=loadChecked(sid);
+  var nowChk=!chk[tid];
+  if(nowChk){chk[tid]=true;item.classList.add('checked');}
+  else{delete chk[tid];item.classList.remove('checked');}
+  saveChecked(sid,chk);
+  var picker=document.getElementById('ftp-'+tid);
+  if(picker){
+    picker.classList.toggle('show',nowChk);
+    if(!nowChk){
+      var log=loadFtLog().filter(function(e){return!(e.taskId===tid&&e.date===today());});
+      saveFtLog(log);applyFtBadges();
+    }
+  }
+  if(sid===curShift)updateProgress();
+}
+
+function getShiftIdOfItem(item){
+  for(var i=0;i<SHIFTS.length;i++){
+    var p=document.getElementById('panel-'+SHIFTS[i].id);
+    if(p&&p.contains(item))return SHIFTS[i].id;
+  }
+  return null;
+}
+
+function applyCheckedState(){
+  for(var i=0;i<SHIFTS.length;i++){
+    var chk=loadChecked(SHIFTS[i].id);
+    var panel=document.getElementById('panel-'+SHIFTS[i].id);
+    if(!panel)continue;
+    var items=panel.querySelectorAll('.task-item');
+    for(var j=0;j<items.length;j++){
+      var tid=items[j].dataset.tid;
+      items[j].classList.toggle('checked',!!chk[tid]);
+    }
+  }
+}
+
+function applyFtBadges(){
+  var log=loadFtLog(),td=today();
+  var badges=document.querySelectorAll('[id^="ftb-"]');
+  for(var i=0;i<badges.length;i++){
+    var badge=badges[i];
+    var tid=badge.id.replace('ftb-','');
+    var entry=null;
+    for(var j=0;j<log.length;j++){if(log[j].taskId===tid&&log[j].date===td){entry=log[j];break;}}
+    if(entry){
+      var t=ftById(entry.type);
+      badge.textContent=t.label+' '+fmtMins(entry.minutes);
+      badge.style.background=t.color;
+    }else{
+      badge.textContent='タップして記録';
+      badge.style.background='#8b5cf6';
+    }
+  }
+}
+
+// ── FREE TIME ────────────────────────────────────
+function saveFtEntry(tid){
+  var picker=document.getElementById('ftp-'+tid);
+  var selBtn=picker.querySelector('.ftbtn.sel');
+  if(!selBtn){alert('活動タイプを選んでください');return;}
+  var mins=parseInt(picker.querySelector('.ft-dur-input').value)||60;
+  var td=today();
+  var log=loadFtLog().filter(function(e){return!(e.taskId===tid&&e.date===td);});
+  log.push({date:td,type:selBtn.dataset.type,minutes:mins,taskId:tid});
+  saveFtLog(log);
+  picker.classList.remove('show');
+  applyFtBadges();
+}
+
+// ── EDIT TASK ────────────────────────────────────
+function openEdit(tid){
+  var found=findTask(tid);if(!found)return;
+  editCtx=found;
+  var t=found.tasks[found.idx];
+  document.getElementById('eTime').value=t.time||'';
+  document.getElementById('eDur').value=t.dur||'';
+  document.getElementById('eText').value=t.text||'';
+  document.getElementById('eFreeTime').checked=!!t.isFreeTime;
+  document.getElementById('editSheet').classList.add('open');
+}
+function saveEdit(){
+  if(!editCtx)return;
+  var t=editCtx.tasks[editCtx.idx];
+  var newText=document.getElementById('eText').value.trim();
+  editCtx.tasks[editCtx.idx]=Object.assign({},t,{
+    time:document.getElementById('eTime').value.trim()||t.time,
+    dur: document.getElementById('eDur').value.trim()||t.dur,
+    text:newText||t.text,
+    isFreeTime:document.getElementById('eFreeTime').checked
+  });
+  saveTasks(editCtx.shift,editCtx.sec,editCtx.tasks);
+  closeEditSheet();renderContent();updateProgress();
+}
+function startDelete(){
+  if(!editCtx)return;
+  delCtx=editCtx;
+  document.getElementById('delName').textContent=delCtx.tasks[delCtx.idx].text;
+  closeEditSheet();
+  document.getElementById('delSheet').classList.add('open');
+}
+function confirmDelete(){
+  if(!delCtx)return;
+  delCtx.tasks.splice(delCtx.idx,1);
+  saveTasks(delCtx.shift,delCtx.sec,delCtx.tasks);
+  delCtx=null;closeDelSheet();renderContent();updateProgress();
+}
+function closeEditSheet(){document.getElementById('editSheet').classList.remove('open');editCtx=null;}
+function closeDelSheet(){document.getElementById('delSheet').classList.remove('open');delCtx=null;}
+
+// ── MOVE ─────────────────────────────────────────
+function moveTask(tid,dir){
+  var found=findTask(tid);if(!found)return;
+  var tasks=found.tasks,idx=found.idx;
+  var swap=dir==='up'?idx-1:idx+1;
+  if(swap<0||swap>=tasks.length)return;
+  var tmp=tasks[idx];tasks[idx]=tasks[swap];tasks[swap]=tmp;
+  saveTasks(found.shift,found.sec,tasks);
+  renderContent();
+}
+
+// ── ADD ──────────────────────────────────────────
+function submitAdd(form){
+  var textVal=form.querySelector('.i-text').value.trim();
+  if(!textVal){form.querySelector('.i-text').focus();return;}
+  var sid=form.dataset.sid,sk=form.dataset.sk;
+  var shift=null;for(var i=0;i<SHIFTS.length;i++){if(SHIFTS[i].id===sid){shift=SHIFTS[i];break;}}
+  var sec=null;for(var j=0;j<shift.sections.length;j++){if(shift.sections[j].key===sk){sec=shift.sections[j];break;}}
+  var tasks=loadTasks(shift,sec);
+  tasks.push({
+    id:genId(),
+    time:form.querySelector('.i-time').value.trim()||'—',
+    text:textVal,
+    dur: form.querySelector('.i-dur').value.trim()||'—',
+    isFreeTime:form.querySelector('.i-ft').checked
+  });
+  saveTasks(shift,sec,tasks);
+  form.querySelector('.i-time').value='';
+  form.querySelector('.i-text').value='';
+  form.querySelector('.i-dur').value='';
+  form.querySelector('.i-ft').checked=false;
+  renderContent();updateProgress();
+}
+
+// ── PROGRESS ─────────────────────────────────────
+function updateProgress(){
+  var shift=null;for(var i=0;i<SHIFTS.length;i++){if(SHIFTS[i].id===curShift){shift=SHIFTS[i];break;}}
+  if(!shift)return;
+  var total=0,done=0,chk=loadChecked(curShift);
+  for(var j=0;j<shift.sections.length;j++){
+    var tasks=loadTasks(shift,shift.sections[j]);
+    for(var k=0;k<tasks.length;k++){total++;if(chk[tasks[k].id])done++;}
+  }
+  var pct=total>0?Math.round(done/total*100):0;
+  document.getElementById('progFill').style.width=pct+'%';
+  document.getElementById('progLbl').textContent=done+' / '+total+' 完了（'+pct+'%）';
+}
+
+// ── STATS ────────────────────────────────────────
+function showStats(){renderStats();document.getElementById('statsSheet').classList.add('open');}
+function renderStats(){
+  var log=loadFtLog(),now=new Date(),entries;
+  if(statsPeriod==='week'){
+    var day=now.getDay();
+    var sun=new Date(now);sun.setDate(now.getDate()-day);
+    var sat=new Date(sun);sat.setDate(sun.getDate()+6);
+    var s=sun.getFullYear()+'-'+pad(sun.getMonth()+1)+'-'+pad(sun.getDate());
+    var e=sat.getFullYear()+'-'+pad(sat.getMonth()+1)+'-'+pad(sat.getDate());
+    entries=log.filter(function(x){return x.date>=s&&x.date<=e;});
+  }else{
+    var ym=now.getFullYear()+'-'+pad(now.getMonth()+1);
+    entries=log.filter(function(x){return x.date.indexOf(ym)===0;});
+  }
+  var totals={};
+  for(var i=0;i<FT.length;i++)totals[FT[i].id]=0;
+  for(var j=0;j<entries.length;j++){if(totals[entries[j].type]!==undefined)totals[entries[j].type]+=entries[j].minutes;}
+  var maxM=1,totalAll=0;
+  for(var k=0;k<FT.length;k++){totalAll+=totals[FT[k].id];if(totals[FT[k].id]>maxM)maxM=totals[FT[k].id];}
+  var lbl=statsPeriod==='week'
+    ?'今週（'+now.getFullYear()+'年'+( now.getMonth()+1)+'月）'
+    :'今月（'+now.getFullYear()+'年'+(now.getMonth()+1)+'月）';
+  var h='<div class="stat-total">'+lbl+' 　合計：'+fmtMins(totalAll)+'</div>';
+  if(totalAll===0){h+='<div class="stat-empty">まだ記録がありません</div>';}
+  else{
+    for(var l=0;l<FT.length;l++){
+      var ft=FT[l],m=totals[ft.id];
+      if(m===0)continue;
+      var pct=Math.round(m/maxM*100);
+      h+='<div class="stat-item">'+
+        '<div class="stat-row"><div class="stat-dot" style="background:'+ft.color+'"></div>'+
+        '<span class="stat-name">'+ft.label+'</span>'+
+        '<span class="stat-time">'+fmtMins(m)+'</span></div>'+
+        '<div class="stat-bar-bg"><div class="stat-bar" style="width:'+pct+'%;background:'+ft.color+'"></div></div>'+
+      '</div>';
+    }
+  }
+  document.getElementById('statsBody').innerHTML=h;
+}
+
+// ── TAB / EDIT / RESET ───────────────────────────
+function switchTab(id){
+  curShift=id;
+  var tbs=document.querySelectorAll('.tbtn');
+  for(var i=0;i<tbs.length;i++)tbs[i].classList.toggle('active',tbs[i].dataset.id===id);
+  var ps=document.querySelectorAll('.shift-panel');
+  for(var j=0;j<ps.length;j++)ps[j].classList.toggle('active',ps[j].id==='panel-'+id);
+  updateProgress();
+  var ab=document.querySelector('.tbtn.active');
+  if(ab&&ab.scrollIntoView)ab.scrollIntoView({block:'nearest',inline:'center'});
+}
+function toggleEdit(){
+  editMode=!editMode;
+  document.body.classList.toggle('edit-mode',editMode);
+  var b=document.getElementById('editBtn');
+  b.textContent=editMode?'✅ 完了':'✏️ 編集';
+  b.classList.toggle('on',editMode);
+}
+function resetChecks(){
+  var shift=null;for(var i=0;i<SHIFTS.length;i++){if(SHIFTS[i].id===curShift){shift=SHIFTS[i];break;}}
+  if(!confirm('「'+shift.name+'」の今日のチェックをリセットしますか？'))return;
+  lsRem(chkKey(curShift));
+  var panel=document.getElementById('panel-'+curShift);
+  if(panel){
+    var items=panel.querySelectorAll('.task-item');
+    for(var j=0;j<items.length;j++)items[j].classList.remove('checked');
+    var pickers=panel.querySelectorAll('.ft-picker');
+    for(var k=0;k<pickers.length;k++)pickers[k].classList.remove('show');
+  }
+  updateProgress();
+}
+
+// ── INIT ─────────────────────────────────────────
+(function(){
+  var now=new Date();
+  var wd=['日','月','火','水','木','金','土'];
+  document.getElementById('hDate').textContent=
+    now.getFullYear()+'年'+(now.getMonth()+1)+'月'+now.getDate()+'日（'+wd[now.getDay()]+'）';
+
+  document.getElementById('editBtn').addEventListener('click',toggleEdit);
+  document.getElementById('resetBtn').addEventListener('click',resetChecks);
+  document.getElementById('statsBtn').addEventListener('click',showStats);
+
+  document.getElementById('editSheetClose').addEventListener('click',closeEditSheet);
+  document.getElementById('editCancel').addEventListener('click',closeEditSheet);
+  document.getElementById('editSave').addEventListener('click',saveEdit);
+  document.getElementById('editDelete').addEventListener('click',startDelete);
+  document.getElementById('editSheet').addEventListener('click',function(e){if(e.target===this)closeEditSheet();});
+
+  document.getElementById('delSheetClose').addEventListener('click',closeDelSheet);
+  document.getElementById('delCancel').addEventListener('click',closeDelSheet);
+  document.getElementById('delOk').addEventListener('click',confirmDelete);
+  document.getElementById('delSheet').addEventListener('click',function(e){if(e.target===this)closeDelSheet();});
+
+  document.getElementById('statsClose').addEventListener('click',function(){document.getElementById('statsSheet').classList.remove('open');});
+  document.getElementById('statsSheet').addEventListener('click',function(e){if(e.target===this)document.getElementById('statsSheet').classList.remove('open');});
+  document.getElementById('segWeek').addEventListener('click',function(){statsPeriod='week';document.getElementById('segWeek').classList.add('active');document.getElementById('segMonth').classList.remove('active');renderStats();});
+  document.getElementById('segMonth').addEventListener('click',function(){statsPeriod='month';document.getElementById('segMonth').classList.add('active');document.getElementById('segWeek').classList.remove('active');renderStats();});
+
+  renderAll();
+
+  // ── SERVICE WORKER (offline cache) ───────────────
+  if('serviceWorker' in navigator && location.protocol !== 'file:') {
+    var swCode = [
+      "var CACHE='shift-routine-v1';",
+      "self.addEventListener('install',function(e){",
+      "  e.waitUntil(caches.open(CACHE).then(function(c){return c.addAll([location.href]);}));",
+      "  self.skipWaiting();",
+      "});",
+      "self.addEventListener('activate',function(e){",
+      "  e.waitUntil(clients.claim());",
+      "});",
+      "self.addEventListener('fetch',function(e){",
+      "  e.respondWith(caches.match(e.request).then(function(r){return r||fetch(e.request);}));",
+      "});"
+    ].join('\n');
+    var swBlob = new Blob([swCode],{type:'application/javascript'});
+    var swUrl = URL.createObjectURL(swBlob);
+    navigator.serviceWorker.register(swUrl).catch(function(){});
+  }
+})();
+</script>
+</body>
+</html>
